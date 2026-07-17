@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareerConnect AI — Placement Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F1218; --panel:#161B24; --panel2:#1C2330; --line:#29313F;
+    --text:#E8E6DF; --muted:#8B93A3;
+    --accent:#E8A33D; --accent-dim:#8a6222;
+    --ok:#4CC38A; --err:#E5544B; --info:#6CA0DC;
+    --radius:10px;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{color-scheme:dark}
+  body{
+    background:var(--bg); color:var(--text);
+    font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif;
+    min-height:100vh; padding:28px clamp(16px,4vw,48px) 64px;
+  }
+  h1,h2{font-family:"Bricolage Grotesque",sans-serif;letter-spacing:-.01em}
+
+  /* ---------- header ---------- */
+  header{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:16px;
+    flex-wrap:wrap; padding-bottom:20px; border-bottom:1px solid var(--line); margin-bottom:24px;
+  }
+  .brand h1{font-size:clamp(24px,3.2vw,34px);font-weight:700}
+  .brand h1 em{color:var(--accent);font-style:normal}
+  .brand p{color:var(--muted);font-size:13px;margin-top:2px}
+  .header-actions{display:flex;align-items:center;gap:12px}
+  .llm-dot{display:inline-flex;align-items:center;gap:7px;color:var(--muted);
+    font-family:var(--mono);font-size:12px}
+  .llm-dot i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+  .llm-dot.up i{background:var(--ok)} .llm-dot.down i{background:var(--err)}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .col{display:flex;flex-direction:column;gap:20px;min-width:0}
+
+  section.card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 18px 20px;
+  }
+  section.card > h2{
+    font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--accent); margin-bottom:14px; display:flex;align-items:center;gap:8px;
+  }
+  section.card > h2 small{
+    font-family:var(--mono);font-size:11px;color:var(--muted);
+    text-transform:none;letter-spacing:0;font-weight:400
+  }
+
+  /* ---------- form bits ---------- */
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 3px}
+  input,select,textarea,button{
+    font:inherit;color:var(--text);background:var(--panel2);
+    border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;
+  }
+  input::placeholder,textarea::placeholder{color:#5b6373}
+  input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{
+    outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)
+  }
+  .row{display:grid;gap:10px;margin-bottom:10px}
+  .row.c2{grid-template-columns:1fr 1fr}
+  .row.c3{grid-template-columns:1fr 1fr 1fr}
+  @media (max-width:520px){.row.c2,.row.c3{grid-template-columns:1fr}}
+  button{cursor:pointer;width:auto;font-weight:600;transition:background .12s}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#141005}
+  button.primary:hover{background:#f2b558}
+  button.ghost{background:transparent}
+  button.ghost:hover{background:var(--panel2)}
+  button:disabled{opacity:.45;cursor:default}
+
+  /* ---------- status chips (signature) ---------- */
+  .chip{
+    font-family:var(--mono);font-size:12px;font-weight:500;
+    padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap
+  }
+  .chip.s2{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+  .chip.s4{color:var(--err);border-color:color-mix(in srgb,var(--err) 45%,transparent)}
+  .chip.s5{color:var(--err);border-color:var(--err);background:color-mix(in srgb,var(--err) 12%,transparent)}
+
+  /* ---------- lists ---------- */
+  ul.plain{list-style:none;display:flex;flex-direction:column;gap:8px}
+  li.item{
+    background:var(--panel2);border:1px solid var(--line);border-radius:7px;
+    padding:9px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;
+    flex-wrap:wrap;font-size:14px
+  }
+  li.item .id{font-family:var(--mono);font-size:12px;color:var(--accent)}
+  li.item .sub{color:var(--muted);font-size:12.5px}
+  .status-badge{font-family:var(--mono);font-size:11.5px;color:var(--info)}
+
+  /* ---------- eligibility result ---------- */
+  .verdict{border-radius:8px;padding:12px 14px;margin-top:12px;border:1px solid}
+  .verdict.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent);
+    background:color-mix(in srgb,var(--ok) 8%,transparent)}
+  .verdict.no{border-color:color-mix(in srgb,var(--err) 45%,transparent);
+    background:color-mix(in srgb,var(--err) 8%,transparent)}
+  .verdict b{font-family:var(--mono);font-size:13px;letter-spacing:.04em}
+  .verdict.ok b{color:var(--ok)} .verdict.no b{color:var(--err)}
+  .verdict ul{margin:8px 0 0 18px;font-size:13.5px;color:var(--text)}
+
+  /* ---------- chat ---------- */
+  .chat-window{
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    height:280px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;
+    margin-bottom:12px
+  }
+  .msg{max-width:88%;padding:9px 12px;border-radius:9px;font-size:14px;white-space:pre-wrap}
+  .msg.user{align-self:flex-end;background:var(--accent-dim);color:var(--text)}
+  .msg.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+  .msg.bot.err{border-color:var(--err);color:var(--err)}
+  .msg .meta{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:6px}
+  .msg .meta .adv{color:var(--accent)}
+  .chat-empty{color:var(--muted);font-size:13px;margin:auto;text-align:center}
+
+  /* ---------- log (signature) ---------- */
+  .log{
+    font-family:var(--mono);font-size:12px;display:flex;flex-direction:column;gap:6px;
+    max-height:260px;overflow-y:auto
+  }
+  .log .entry{
+    display:flex;gap:10px;align-items:baseline;padding:5px 8px;border-radius:6px;
+    background:var(--panel2);border:1px solid transparent;animation:fadein .25s ease
+  }
+  @keyframes fadein{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.log .entry{animation:none}}
+  .log .m{color:var(--info);width:52px;flex:none}
+  .log .p{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .log-empty{color:var(--muted);font-family:"IBM Plex Sans";font-size:13px}
+
+  .hint{color:var(--muted);font-size:12.5px;margin-top:10px}
+  .hint code{font-family:var(--mono);color:var(--accent);font-size:11.5px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>CareerConnect <em>AI</em></h1>
+    <p>Campus placement console — Spring Boot · REST · Ollama (advisory assistant)</p>
+  </div>
+  <div class="header-actions">
+    <span class="llm-dot" id="llmDot"><i></i><span id="llmLabel">checking LLM…</span></span>
+    <button class="primary" id="seedBtn" onclick="seed()">Seed demo data</button>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- ============ LEFT ============ -->
+  <div class="col">
+
+    <section class="card">
+      <h2>Students <small>POST /api/students</small></h2>
+      <div class="row c2">
+        <div><label for="sName">Name</label><input id="sName" placeholder="Priya Sharma"></div>
+        <div><label for="sEmail">Email</label><input id="sEmail" placeholder="priya@example.edu"></div>
+      </div>
+      <div class="row c3">
+        <div><label for="sProg">Programme</label><input id="sProg" placeholder="B.Tech CSE"></div>
+        <div><label for="sYear">Grad year</label><input id="sYear" type="number" value="2027"></div>
+        <div><label for="sCgpa">CGPA</label><input id="sCgpa" type="number" step="0.1" placeholder="8.1"></div>
+      </div>
+      <div class="row c2">
+        <div><label for="sBack">Active backlogs</label><input id="sBack" type="number" value="0"></div>
+        <div><label for="sSkills">Skills (comma separated)</label><input id="sSkills" placeholder="Java, Spring Boot"></div>
+      </div>
+      <button class="primary" onclick="createStudent()">Create student</button>
+      <ul class="plain" id="studentList" style="margin-top:14px"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Eligibility &amp; Apply <small>GET /eligibility · POST /applications</small></h2>
+      <div class="row c2">
+        <div><label for="elStudent">Student</label><select id="elStudent"></select></div>
+        <div><label for="elDrive">Drive</label><select id="elDrive"></select></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="primary" onclick="checkEligibility()">Check eligibility</button>
+        <button class="ghost" onclick="applyToDrive()">Apply to drive</button>
+      </div>
+      <div id="verdict"></div>
+    </section>
+
+    <section class="card">
+      <h2>Applications <small>PATCH /api/applications/{id}/status</small></h2>
+      <ul class="plain" id="appList"><li class="log-empty">No applications yet — apply above.</li></ul>
+    </section>
+
+  </div>
+
+  <!-- ============ RIGHT ============ -->
+  <div class="col">
+
+    <section class="card">
+      <h2>AI Career Assistant <small>POST /api/chat · advisory</small></h2>
+      <div class="row c2">
+        <div><label for="chatStudent">Context: student (optional)</label><select id="chatStudent"><option value="">— none —</option></select></div>
+        <div><label for="chatDrive">Context: drive (optional)</label><select id="chatDrive"><option value="">— none —</option></select></div>
+      </div>
+      <div class="chat-window" id="chatWindow">
+        <div class="chat-empty">Ask about eligibility, preparation, documents,<br>or a profile summary. Answers are advisory only.</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <input id="chatInput" placeholder="Why am I not eligible for this drive?"
+               onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="primary" id="chatBtn" onclick="sendChat()">Ask</button>
+      </div>
+      <p class="hint">Grounded in verified data — the app computes eligibility, the model only explains it.
+        Stop Ollama to demonstrate the controlled <code>503</code>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Response log <small>live HTTP evidence</small></h2>
+      <div class="log" id="log"><span class="log-empty">Every request appears here with its real status code.</span></div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let students = [], drives = [], apps = [];
+
+/* ---------- fetch wrapper + log (signature) ---------- */
+async function api(method, path, body){
+  const opts = { method, headers:{} };
+  if (body !== undefined){ opts.headers['Content-Type']='application/json'; opts.body = JSON.stringify(body); }
+  let status = 0, data = null;
+  try{
+    const res = await fetch(path, opts);
+    status = res.status;
+    const text = await res.text();
+    data = text ? JSON.parse(text) : null;
+  }catch(e){
+    status = 0; data = { message:'Backend unreachable — is the Spring Boot app running?' };
+  }
+  logEntry(method, path, status);
+  return { status, data };
+}
+function logEntry(method, path, status){
+  const log = $('log');
+  if (log.firstElementChild?.classList.contains('log-empty')) log.innerHTML='';
+  const cls = status >= 500 || status === 0 ? 's5' : status >= 400 ? 's4' : 's2';
+  const label = status === 0 ? 'ERR' : status;
+  const div = document.createElement('div');
+  div.className = 'entry';
+  div.innerHTML = `<span class="m">${method}</span><span class="p">${path}</span><span class="chip ${cls}">${label}</span>`;
+  log.prepend(div);
+  while (log.children.length > 40) log.lastChild.remove();
+}
+
+/* ---------- LLM status dot ---------- */
+async function pollLlm(){
+  // A cheap probe: the backend maps Ollama-down to 503 only on /api/chat, so we
+  // infer from the last chat result; default heuristic: try Ollama root via backend? Keep passive.
+}
+function setLlm(up){
+  const dot = $('llmDot');
+  dot.classList.toggle('up', up === true);
+  dot.classList.toggle('down', up === false);
+  $('llmLabel').textContent = up === true ? 'LLM: reachable' : up === false ? 'LLM: unavailable (503)' : 'LLM: unknown';
+}
+
+/* ---------- seed ---------- */
+async function seed(){
+  $('seedBtn').disabled = true;
+  await api('POST','/api/students',{name:'Asha Verma',email:'asha@example.edu',programme:'B.Tech CSE',graduationYear:2027,cgpa:8.4,activeBacklogs:0,skills:['Java','Spring Boot','SQL']});
+  await api('POST','/api/students',{name:'Rohan Gupta',email:'rohan@example.edu',programme:'B.Tech CSE',graduationYear:2027,cgpa:7.2,activeBacklogs:1,skills:['Java','Python']});
+  const c = await api('POST','/api/companies',{name:'TechNova Systems',sector:'IT Services',description:'Backend product engineering.'});
+  const companyId = c.data?.companyId || 'CMP-001';
+  const deadline = new Date(Date.now()+7*864e5).toISOString().slice(0,19);
+  await api('POST','/api/drives',{companyId,role:'Java Backend Developer',location:'Noida',packageLpa:12.0,deadline,
+    criteria:{minCgpa:7.5,maxActiveBacklogs:0,requiredGraduationYear:2027,allowedProgrammes:['B.Tech CSE','B.Tech IT'],requiredSkills:['Java','Spring Boot']}});
+  $('seedBtn').disabled = false;
+  refreshAll();
+}
+
+/* ---------- students ---------- */
+async function createStudent(){
+  const skills = $('sSkills').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const r = await api('POST','/api/students',{
+    name:$('sName').value, email:$('sEmail').value, programme:$('sProg').value,
+    graduationYear:+$('sYear').value||null, cgpa:parseFloat($('sCgpa').value),
+    activeBacklogs:+$('sBack').value||0, skills});
+  if (r.status===201){ ['sName','sEmail','sProg','sCgpa','sSkills'].forEach(id=>$(id).value=''); refreshAll(); }
+  else alert(`${r.status}: ${r.data?.message||'request failed'}`);
+}
+function renderStudents(){
+  $('studentList').innerHTML = students.length ? '' :
+    '<li class="log-empty">No students yet — use “Seed demo data” or the form above.</li>';
+  students.forEach(s=>{
+    const li = document.createElement('li'); li.className='item';
+    li.innerHTML = `<span><span class="id">${s.studentId}</span> &nbsp;${s.name}
+      <span class="sub"> · ${s.programme} · CGPA ${s.cgpa} · backlogs ${s.activeBacklogs}</span></span>
+      <span class="sub">${s.skills.join(', ')}</span>`;
+    $('studentList').appendChild(li);
+  });
+  fillSelect('elStudent', students.map(s=>[s.studentId,`${s.studentId} — ${s.name}`]));
+  fillSelect('chatStudent', [['','— none —'],...students.map(s=>[s.studentId,`${s.studentId} — ${s.name}`])]);
+}
+
+/* ---------- drives ---------- */
+function renderDrives(){
+  const items = drives.map(d=>[d.driveId,`${d.driveId} — ${d.role} @ ${d.companyId}`]);
+  fillSelect('elDrive', items);
+  fillSelect('chatDrive', [['','— none —'],...items]);
+}
+function fillSelect(id, pairs){
+  const sel = $(id), prev = sel.value;
+  sel.innerHTML='';
+  pairs.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o);});
+  if ([...sel.options].some(o=>o.value===prev)) sel.value = prev;
+}
+
+/* ---------- eligibility + apply ---------- */
+async function checkEligibility(){
+  const s=$('elStudent').value, d=$('elDrive').value;
+  if(!s||!d) return;
+  const r = await api('GET',`/api/drives/${d}/eligibility/${s}`);
+  const v = $('verdict');
+  if (r.status!==200){ v.innerHTML=`<div class="verdict no"><b>${r.status}</b> ${r.data?.message||''}</div>`; return; }
+  const ok = r.data.eligible;
+  v.innerHTML = `<div class="verdict ${ok?'ok':'no'}"><b>${ok?'ELIGIBLE':'NOT ELIGIBLE'}</b>
+    <ul>${r.data.reasons.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+}
+async function applyToDrive(){
+  const s=$('elStudent').value, d=$('elDrive').value;
+  if(!s||!d) return;
+  const r = await api('POST',`/api/drives/${d}/applications`,{studentId:s});
+  const v = $('verdict');
+  if (r.status===201){
+    v.innerHTML=`<div class="verdict ok"><b>201 CREATED</b>
+      <ul><li>${r.data.applicationId} · status ${r.data.status}</li></ul></div>`;
+  } else {
+    v.innerHTML=`<div class="verdict no"><b>${r.status} ${r.data?.code||''}</b>
+      <ul><li>${r.data?.message||'request failed'}</li></ul></div>`;
+  }
+  refreshApps();
+}
+
+/* ---------- applications ---------- */
+async function refreshApps(){
+  apps = [];
+  for (const s of students){
+    const r = await api('GET',`/api/students/${s.studentId}/applications`);
+    if (r.status===200 && Array.isArray(r.data)) apps.push(...r.data);
+  }
+  renderApps();
+}
+const NEXT = {SUBMITTED:['UNDER_REVIEW','WITHDRAWN'],UNDER_REVIEW:['SHORTLISTED','REJECTED','WITHDRAWN'],
+  SHORTLISTED:['SELECTED','REJECTED'],SELECTED:[],REJECTED:[],WITHDRAWN:[]};
+function renderApps(){
+  const ul = $('appList');
+  ul.innerHTML = apps.length ? '' : '<li class="log-empty">No applications yet — apply above.</li>';
+  apps.forEach(a=>{
+    const li=document.createElement('li');li.className='item';
+    const opts=(NEXT[a.status]||[]).map(s=>`<option value="${s}">${s}</option>`).join('');
+    li.innerHTML=`<span><span class="id">${a.applicationId}</span>
+        <span class="sub"> ${a.studentId} → ${a.driveId}</span></span>
+      <span style="display:flex;gap:8px;align-items:center">
+        <span class="status-badge">${a.status}</span>
+        ${opts?`<select style="width:auto" onchange="moveStatus('${a.applicationId}',this.value)">
+          <option value="">move to…</option>${opts}</select>`:''}
+      </span>`;
+    ul.appendChild(li);
+  });
+}
+async function moveStatus(id, target){
+  if(!target) return;
+  const r = await api('PATCH',`/api/applications/${id}/status`,{status:target});
+  if (r.status!==200) alert(`${r.status} ${r.data?.code||''}: ${r.data?.message||''}`);
+  refreshApps();
+}
+
+/* ---------- chat ---------- */
+function addMsg(cls, text, meta){
+  const w=$('chatWindow');
+  if (w.firstElementChild?.classList.contains('chat-empty')) w.innerHTML='';
+  const d=document.createElement('div');d.className='msg '+cls;
+  d.textContent=text;
+  if(meta){const m=document.createElement('span');m.className='meta';m.innerHTML=meta;d.appendChild(m);}
+  w.appendChild(d); w.scrollTop=w.scrollHeight;
+}
+async function sendChat(){
+  const msg=$('chatInput').value.trim(); if(!msg) return;
+  $('chatInput').value=''; $('chatBtn').disabled=true;
+  addMsg('user', msg);
+  const body={message:msg};
+  if($('chatStudent').value) body.studentId=$('chatStudent').value;
+  if($('chatDrive').value) body.driveId=$('chatDrive').value;
+  const r = await api('POST','/api/chat',body);
+  $('chatBtn').disabled=false;
+  if (r.status===200){
+    setLlm(true);
+    addMsg('bot', r.data.answer, `${r.data.model} · <span class="adv">advisory</span>`);
+  } else if (r.status===503){
+    setLlm(false);
+    addMsg('bot err', r.data?.message || 'AI assistant unavailable.', `503 ${r.data?.code||''} — placement APIs continue to work`);
+  } else {
+    addMsg('bot err', `${r.status}: ${r.data?.message||'request failed'}`);
+  }
+}
+
+/* ---------- refresh ---------- */
+async function refreshAll(){
+  await loadStudents(); await loadDrives(); await refreshApps();
+}
+async function loadStudents(){
+  // No list-all endpoint for students in the contract: track the ones we know via sequential IDs.
+  students = [];
+  for (let i=1;i<=20;i++){
+    const id = 'STU-'+String(i).padStart(3,'0');
+    const res = await fetch(`/api/students/${id}`);
+    if (res.status!==200) break;
+    students.push(await res.json());
+  }
+  renderStudents();
+}
+async function loadDrives(){
+  const r = await api('GET','/api/drives');
+  drives = (r.status===200 && Array.isArray(r.data)) ? r.data : [];
+  renderDrives();
+}
+loadStudents(); loadDrives();
+</script>
+</body>
+</html>
