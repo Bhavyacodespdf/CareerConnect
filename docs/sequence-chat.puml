@@ -1,0 +1,33 @@
+@startuml sequence-chat
+title Sequence 2 - Student Asks AI Assistant (normal + timeout/failure path)
+
+actor Student as U
+participant "ChatController\n(Day 4)" as C
+participant "CareerAssistantService" as CA
+participant "ApplicationService /\nRepositories" as S
+participant "ChatClient\n<<Adapter interface>>" as CC
+participant "OllamaChatClient" as OC
+participant "Ollama HTTP API\n(local)" as OL
+
+U -> C : POST /api/chat\n{ studentId, driveId, message }
+C -> CA : answer(studentId, driveId, message)
+CA -> S : retrieve verified context\n(student profile, drive, EligibilityResult)
+S --> CA : deterministic domain data
+CA -> CA : build controlled prompt\n(system instructions + verified context)
+CA -> CC : chat(messages)
+CC -> OC : (polymorphic dispatch)
+OC -> OL : POST {base-url}/api/chat\n{model, messages, stream:false}
+
+alt Ollama responds within timeout
+  OL --> OC : generated text
+  OC --> CA : ChatResponse
+  CA --> C : answer (advisory=true)
+  C --> U : 200 OK { answer, model, advisory:true }
+else timeout / connection refused / model missing
+  OL --> OC : error or no response
+  OC --> CA : ChatUnavailableException\n(mapped, logged without prompt content)
+  CA --> C : service-unavailable signal
+  C --> U : 503 Service Unavailable\n(controlled error contract)
+  note right : Core placement APIs\nkeep working (NFR-05)
+end
+@enduml

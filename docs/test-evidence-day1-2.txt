@@ -1,0 +1,33 @@
+
+--- D1-C/D1-D: Entities can be created, stored, and retrieved ---
+  [PASS] Student saved and retrieved by ID
+  [PASS] Duplicate email rejected (T-02): A student with email asha@example.edu already exists (STU-001).
+  [PASS] Invalid CGPA rejected by entity validation: cgpa must be between 0.0 and 10.0, got: 11.5
+
+--- Drive creation with invariants ---
+  [PASS] Drive created referencing existing company
+  [PASS] Drive for unknown company rejected (T-03): Company CMP-999 not found.
+
+--- D2-A: Eligibility Strategy returns reasons (T-04, T-05) ---
+  Asha  -> eligible=true, reasons=[All configured criteria satisfied for drive DRV-101 (Java Backend Developer)]
+  [PASS] Eligible student: eligible=true with summary
+  Rohan -> eligible=false, reasons=[Minimum CGPA required: 7.5; current CGPA: 7.2, Maximum active backlogs allowed: 0; current backlogs: 1, Missing required skill: spring boot]
+  [PASS] Ineligible student: eligible=false with multiple reasons
+
+--- Strategy substitution evidence (pattern rule, section 4.3) ---
+  Rohan under CGPA-only policy -> eligible=false, reasons=[Minimum CGPA required: 7.5; current CGPA: 7.2]
+  [PASS] Same student, substituted policy, different outcome pathway
+
+--- D2-B: Application workflow (T-06, T-07, T-08) ---
+  [PASS] Eligible application created with status SUBMITTED
+  [PASS] Duplicate application rejected (T-07): Student STU-001 has already applied to drive DRV-101.
+  [PASS] Ineligible application rejected (T-08)
+
+--- Status transitions (T-10, T-11) ---
+  [PASS] Valid chain SUBMITTED->UNDER_REVIEW->SHORTLISTED->SELECTED
+  [PASS] Invalid transition SELECTED->SUBMITTED rejected (T-11): Cannot move application APP-501 from SELECTED to SUBMITTED.
+
+--- FR-08: Track applications ---
+  [PASS] Application history retrievable by student
+
+==== RESULT: 14 passed, 0 failed ====

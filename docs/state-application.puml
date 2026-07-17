@@ -1,0 +1,23 @@
+@startuml state-application
+title Application Status Lifecycle (section 5.2)
+
+[*] --> SUBMITTED : apply()
+SUBMITTED --> UNDER_REVIEW : coordinator review
+SUBMITTED --> WITHDRAWN : student withdraws
+UNDER_REVIEW --> SHORTLISTED
+UNDER_REVIEW --> REJECTED
+UNDER_REVIEW --> WITHDRAWN
+SHORTLISTED --> SELECTED
+SHORTLISTED --> REJECTED
+SELECTED --> [*]
+REJECTED --> [*]
+WITHDRAWN --> [*]
+
+note bottom
+  Enforced in ApplicationStatus.canTransitionTo()
+  and Application.transitionTo().
+  Anything not shown (e.g. SELECTED -> SUBMITTED,
+  REJECTED -> UNDER_REVIEW) throws
+  ConflictException INVALID_STATUS_TRANSITION (409).
+end note
+@enduml

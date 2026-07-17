@@ -1,0 +1,43 @@
+@startuml sequence-apply
+title Sequence 1 - Student Applies to a Drive (success + conflict/eligibility paths)
+
+actor Student as U
+participant "ApplicationController\n(Day 3)" as C
+participant "ApplicationService" as S
+participant "StudentRepository" as SR
+participant "DriveRepository" as DR
+participant "ApplicationRepository" as AR
+participant "EligibilityPolicy\n<<Strategy>>" as P
+
+U -> C : POST /api/drives/{driveId}/applications\n{ studentId }
+C -> S : apply(studentId, driveId)
+S -> SR : findById(studentId)
+SR --> S : Student
+S -> DR : findById(driveId)
+DR --> S : PlacementDrive
+
+alt deadline passed / drive closed
+  S --> C : BusinessRuleException DRIVE_CLOSED
+  C --> U : 400 Bad Request
+end
+
+S -> AR : findByStudentIdAndDriveId(studentId, driveId)
+alt duplicate exists
+  AR --> S : existing Application
+  S --> C : ConflictException DUPLICATE_APPLICATION
+  C --> U : 409 Conflict
+else no duplicate
+  AR --> S : empty
+  S -> P : evaluate(student, drive)
+  P --> S : EligibilityResult(eligible, reasons)
+  alt ineligible
+    S --> C : BusinessRuleException STUDENT_NOT_ELIGIBLE
+    C --> U : 400 Bad Request (with reasons)
+  else eligible
+    S -> AR : save(new Application(SUBMITTED))
+    AR --> S : Application
+    S --> C : Application
+    C --> U : 201 Created { applicationId, status: SUBMITTED }
+  end
+end
+@enduml

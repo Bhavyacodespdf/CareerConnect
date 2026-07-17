@@ -1,0 +1,138 @@
+@startuml lld-class-diagram
+title CareerConnect AI - LLD Class Diagram (Day 2)
+skinparam classAttributeIconSize 0
+
+package "model" {
+  class Student {
+    -id: String
+    -name: String
+    -email: String
+    -programme: String
+    -graduationYear: int
+    -cgpa: double
+    -activeBacklogs: int
+    -skills: Set<String>
+    +setCgpa(double)
+    +addSkill(String)
+    +hasSkill(String): boolean
+  }
+  class Company {
+    -id: String
+    -name: String
+    -sector: String
+  }
+  class PlacementDrive {
+    -id: String
+    -companyId: String
+    -role: String
+    -packageLpa: double
+    -deadline: LocalDateTime
+    -status: DriveStatus
+    +isOpenForApplications(now): boolean
+  }
+  class EligibilityCriteria {
+    -minCgpa: Double
+    -maxActiveBacklogs: Integer
+    -requiredGraduationYear: Integer
+    -allowedProgrammes: Set<String>
+    -requiredSkills: Set<String>
+  }
+  class Application {
+    -id: String
+    -studentId: String
+    -driveId: String
+    -status: ApplicationStatus
+    +transitionTo(ApplicationStatus)
+  }
+  class EligibilityResult {
+    -eligible: boolean
+    -reasons: List<String>
+  }
+  enum ApplicationStatus {
+    SUBMITTED
+    UNDER_REVIEW
+    SHORTLISTED
+    SELECTED
+    REJECTED
+    WITHDRAWN
+    +canTransitionTo(target): boolean
+  }
+  enum DriveStatus {
+    OPEN
+    CLOSED
+  }
+}
+
+package "eligibility <<Strategy>>" {
+  interface EligibilityPolicy {
+    +evaluate(Student, PlacementDrive): EligibilityResult
+  }
+  interface EligibilityCriterion {
+    +check(Student, PlacementDrive): Optional<String>
+  }
+  class CompositeEligibilityPolicy
+  class CgpaCriterion
+  class BacklogCriterion
+  class ProgrammeCriterion
+  class GraduationYearCriterion
+  class SkillsCriterion
+}
+
+package "repository <<Repository>>" {
+  interface StudentRepository
+  interface CompanyRepository
+  interface DriveRepository
+  interface ApplicationRepository
+  class InMemoryStudentRepository
+  class InMemoryCompanyRepository
+  class InMemoryDriveRepository
+  class InMemoryApplicationRepository
+}
+
+package "service" {
+  class StudentService
+  class DriveService
+  class ApplicationService {
+    +evaluateEligibility(sId, dId): EligibilityResult
+    +apply(sId, dId): Application
+    +updateStatus(appId, target): Application
+  }
+}
+
+' Realizations
+CompositeEligibilityPolicy ..|> EligibilityPolicy
+CgpaCriterion ..|> EligibilityCriterion
+BacklogCriterion ..|> EligibilityCriterion
+ProgrammeCriterion ..|> EligibilityCriterion
+GraduationYearCriterion ..|> EligibilityCriterion
+SkillsCriterion ..|> EligibilityCriterion
+InMemoryStudentRepository ..|> StudentRepository
+InMemoryCompanyRepository ..|> CompanyRepository
+InMemoryDriveRepository ..|> DriveRepository
+InMemoryApplicationRepository ..|> ApplicationRepository
+
+' Composition / dependencies
+CompositeEligibilityPolicy o--> "1..*" EligibilityCriterion
+PlacementDrive *--> "1" EligibilityCriteria
+PlacementDrive --> DriveStatus
+Application --> ApplicationStatus
+Company "1" <-- "0..*" PlacementDrive : companyId
+Student "1" <-- "0..*" Application : studentId
+PlacementDrive "1" <-- "0..*" Application : driveId
+
+ApplicationService --> EligibilityPolicy : injected
+ApplicationService --> StudentRepository
+ApplicationService --> DriveRepository
+ApplicationService --> ApplicationRepository
+ApplicationService ..> EligibilityResult : returns
+StudentService --> StudentRepository
+DriveService --> CompanyRepository
+DriveService --> DriveRepository
+
+note bottom of ApplicationService
+  Depends only on abstractions
+  (constructor injection = composition).
+  Day 4 adds: ChatClient <<Adapter>>,
+  OllamaChatClient, CareerAssistantService
+end note
+@enduml

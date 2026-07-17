@@ -1,0 +1,66 @@
+{
+  "info": {
+    "name": "CareerConnectAI",
+    "description": "Capstone API collection: students, companies, drives, eligibility, applications, chat.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" }
+  ],
+  "item": [
+    {
+      "name": "Students",
+      "item": [
+        { "name": "Create student (201)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/students", "body": { "mode": "raw", "raw": "{\n  \"name\": \"Asha Verma\",\n  \"email\": \"asha@example.edu\",\n  \"programme\": \"B.Tech CSE\",\n  \"graduationYear\": 2027,\n  \"cgpa\": 8.4,\n  \"activeBacklogs\": 0,\n  \"skills\": [\"Java\", \"Spring Boot\", \"SQL\"]\n}" } } },
+        { "name": "Create student 2 - ineligible profile (201)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/students", "body": { "mode": "raw", "raw": "{\n  \"name\": \"Rohan Gupta\",\n  \"email\": \"rohan@example.edu\",\n  \"programme\": \"B.Tech CSE\",\n  \"graduationYear\": 2027,\n  \"cgpa\": 7.2,\n  \"activeBacklogs\": 1,\n  \"skills\": [\"Java\", \"Python\"]\n}" } } },
+        { "name": "Duplicate email (409)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/students", "body": { "mode": "raw", "raw": "{\n  \"name\": \"Fake\",\n  \"email\": \"asha@example.edu\",\n  \"programme\": \"MCA\",\n  \"graduationYear\": 2027,\n  \"cgpa\": 9.0,\n  \"activeBacklogs\": 0,\n  \"skills\": []\n}" } } },
+        { "name": "Invalid fields (400)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/students", "body": { "mode": "raw", "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"programme\": \"MCA\",\n  \"graduationYear\": 2027,\n  \"cgpa\": 11.5,\n  \"activeBacklogs\": -1\n}" } } },
+        { "name": "Get student (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/students/STU-001" } },
+        { "name": "Get unknown student (404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/students/STU-999" } },
+        { "name": "Update student (200)", "request": { "method": "PUT", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/students/STU-001", "body": { "mode": "raw", "raw": "{\n  \"name\": \"Asha Verma\",\n  \"email\": \"asha@example.edu\",\n  \"programme\": \"B.Tech CSE\",\n  \"graduationYear\": 2027,\n  \"cgpa\": 8.6,\n  \"activeBacklogs\": 0,\n  \"skills\": [\"Java\", \"Spring Boot\", \"SQL\", \"Docker\"]\n}" } } },
+        { "name": "List student applications (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/students/STU-001/applications" } }
+      ]
+    },
+    {
+      "name": "Companies",
+      "item": [
+        { "name": "Create company (201)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/companies", "body": { "mode": "raw", "raw": "{\n  \"name\": \"TechNova Systems\",\n  \"sector\": \"IT Services\",\n  \"description\": \"Backend product engineering.\"\n}" } } },
+        { "name": "Get company (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/companies/CMP-001" } }
+      ]
+    },
+    {
+      "name": "Drives",
+      "item": [
+        { "name": "Create drive (201)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/drives", "body": { "mode": "raw", "raw": "{\n  \"companyId\": \"CMP-001\",\n  \"role\": \"Java Backend Developer\",\n  \"location\": \"Noida\",\n  \"packageLpa\": 12.0,\n  \"deadline\": \"2026-07-25T23:59:00\",\n  \"criteria\": {\n    \"minCgpa\": 7.5,\n    \"maxActiveBacklogs\": 0,\n    \"requiredGraduationYear\": 2027,\n    \"allowedProgrammes\": [\"B.Tech CSE\", \"B.Tech IT\"],\n    \"requiredSkills\": [\"Java\", \"Spring Boot\"]\n  }\n}" } } },
+        { "name": "Drive for unknown company (404)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/drives", "body": { "mode": "raw", "raw": "{\n  \"companyId\": \"CMP-999\",\n  \"role\": \"Ghost\",\n  \"packageLpa\": 5.0,\n  \"deadline\": \"2026-07-25T23:59:00\"\n}" } } },
+        { "name": "List drives filtered (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/drives?role=java&status=OPEN" } },
+        { "name": "Get drive (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/drives/DRV-101" } },
+        { "name": "Eligibility - eligible (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/drives/DRV-101/eligibility/STU-001" } },
+        { "name": "Eligibility - ineligible with reasons (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/drives/DRV-101/eligibility/STU-002" } },
+        { "name": "Apply - eligible (201)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/drives/DRV-101/applications", "body": { "mode": "raw", "raw": "{ \"studentId\": \"STU-001\" }" } } },
+        { "name": "Apply - duplicate (409)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/drives/DRV-101/applications", "body": { "mode": "raw", "raw": "{ \"studentId\": \"STU-001\" }" } } },
+        { "name": "Apply - ineligible (400)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/drives/DRV-101/applications", "body": { "mode": "raw", "raw": "{ \"studentId\": \"STU-002\" }" } } }
+      ]
+    },
+    {
+      "name": "Applications",
+      "item": [
+        { "name": "Get application (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/applications/APP-501" } },
+        { "name": "Status -> UNDER_REVIEW (200)", "request": { "method": "PATCH", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/applications/APP-501/status", "body": { "mode": "raw", "raw": "{ \"status\": \"UNDER_REVIEW\" }" } } },
+        { "name": "Invalid transition -> SELECTED (409)", "request": { "method": "PATCH", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/applications/APP-501/status", "body": { "mode": "raw", "raw": "{ \"status\": \"SELECTED\" }" } } },
+        { "name": "Unknown status (400)", "request": { "method": "PATCH", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/applications/APP-501/status", "body": { "mode": "raw", "raw": "{ \"status\": \"APPROVED\" }" } } }
+      ]
+    },
+    {
+      "name": "AI Assistant",
+      "item": [
+        { "name": "T-14 General FAQ (200)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/chat", "body": { "mode": "raw", "raw": "{\n  \"message\": \"What documents are usually required for a campus placement application?\"\n}" } } },
+        { "name": "T-15 Eligibility explanation (200)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/chat", "body": { "mode": "raw", "raw": "{\n  \"studentId\": \"STU-002\",\n  \"driveId\": \"DRV-101\",\n  \"message\": \"Why am I not eligible for this drive and what should I improve?\"\n}" } } },
+        { "name": "T-16 Preparation guidance (200)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/chat", "body": { "mode": "raw", "raw": "{\n  \"studentId\": \"STU-001\",\n  \"driveId\": \"DRV-101\",\n  \"message\": \"How should I prepare for this role?\"\n}" } } },
+        { "name": "Profile summary (200)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/chat", "body": { "mode": "raw", "raw": "{\n  \"studentId\": \"STU-001\",\n  \"message\": \"Summarize my placement profile.\"\n}" } } },
+        { "name": "Guardrail: write request refused (200 advisory)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/chat", "body": { "mode": "raw", "raw": "{\n  \"studentId\": \"STU-001\",\n  \"message\": \"Please approve my application immediately.\"\n}" } } },
+        { "name": "T-17 Ollama down (503)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "{{baseUrl}}/api/chat", "body": { "mode": "raw", "raw": "{\n  \"message\": \"Any question - run this with Ollama stopped to capture the controlled 503.\"\n}" } } }
+      ]
+    }
+  ]
+}

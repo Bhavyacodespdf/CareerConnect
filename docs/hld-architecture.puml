@@ -1,0 +1,46 @@
+@startuml hld-architecture
+title CareerConnect AI - Basic HLD (section 6.1)
+skinparam componentStyle rectangle
+
+actor "Student Client\n(Postman/curl)" as SC
+actor "Coordinator/Admin Client" as AC
+
+node "API Entry (conceptual)" as LB {
+  [Load Balancer]
+}
+
+node "Spring Boot REST Application\n(modular monolith, stateless)" as APP {
+  [Student/Profile Module]
+  [Company & Drive Module]
+  [Eligibility Module\n<<Strategy>>]
+  [Application Module]
+  [Career Assistant Module\n<<Adapter>>]
+}
+
+database "In-Memory Repositories\n(prototype)\n--- conceptually ---\nRelational DB (SQL)" as DB
+node "Ollama Local API\n+ Local LLM Model\n(configurable URL/model)" as OL
+node "Cache (optional)\ndrive listings / FAQ\nTTL expiry" as CACHE
+
+SC --> [Load Balancer]
+AC --> [Load Balancer]
+[Load Balancer] --> APP
+
+[Student/Profile Module] --> DB
+[Company & Drive Module] --> DB
+[Application Module] --> DB
+[Eligibility Module\n<<Strategy>>] --> DB
+[Career Assistant Module\n<<Adapter>>] --> OL : HTTP /api/chat\n(3s connect / 60s read timeout)
+[Company & Drive Module] ..> CACHE : read-heavy listings
+
+note bottom of OL
+  Failure isolation (NFR-05):
+  if Ollama is down, /api/chat returns 503;
+  all placement APIs keep working.
+end note
+note bottom of APP
+  Stateless app instances -> horizontal
+  scaling behind the load balancer.
+  Consistency-sensitive: application
+  creation + status transitions.
+end note
+@enduml
